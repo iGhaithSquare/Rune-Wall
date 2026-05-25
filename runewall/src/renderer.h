@@ -23,10 +23,15 @@ RUNEWALL_API void set_console_size(short Width,short Height);
 RUNEWALL_API void destroy_runewall(renderer* self);
 RUNEWALL_API void runewall_start_render_frame(renderer* self);
 RUNEWALL_API void runewall_end_render_frame(renderer* self);
+
+
+RUNEWALL_API void runewall_start_overlay_render_frame(renderer* self);
+RUNEWALL_API void runewall_end_overlay_render_frame(renderer* self);
 RUNEWALL_API void set_renderer_offset(renderer* self,short X,short Y);
 
 RUNEWALL_API sprite create_sprite(const char* Sprite, short Width, short Height);
 RUNEWALL_API void draw_sprite(renderer* self,sprite Sprite, short X, short Y,short Z);
 RUNEWALL_API void draw_overlay_sprite(renderer* self,sprite Sprite, short X, short Y,short Z);
 RUNEWALL_API void destroy_sprite(sprite *s);
+RUNEWALL_API void set_runewall_resizable(renderer* self,int state);
 #endif

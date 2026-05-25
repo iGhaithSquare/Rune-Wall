@@ -26,7 +26,7 @@ void main_layer_rendering_callback(layer* self,void *ctx){
 }
 void main_layer_overlay_rendering_callback(layer* self,void *ctx){
     main_layer_data* data = (main_layer_data*)self->LayerData;
-    sprite text = create_text("||||||||||||||||||||||||",16);
+    sprite text = create_text("||||||||||||||||||||||||",28);
     draw_overlay_sprite(data->RuneWall,text,0,0,0);
     destroy_sprite(&text);
 }
@@ -34,6 +34,11 @@ void main_layer_overlay_rendering_callback(layer* self,void *ctx){
 void main_layer_rendering_end_callback(layer* self,void *ctx){
     main_layer_data* data = (main_layer_data*)self->LayerData;
     runewall_end_render_frame(data->RuneWall);
+    runewall_start_overlay_render_frame(data->RuneWall);
+}
+void main_layer_overlay_end_rendering_callback(layer* self,void *ctx){
+    main_layer_data* data = (main_layer_data*)self->LayerData;
+    runewall_end_overlay_render_frame(data->RuneWall);
 }
 layer* create_main_layer(const char *name){
     layer* main_layer = calloc(1,sizeof(layer));
@@ -42,11 +47,14 @@ layer* create_main_layer(const char *name){
     bind_layer_phase(main_layer,layer_phase_render_begin,main_layer_rendering_start_callback);
     bind_layer_phase(main_layer,layer_phase_render,main_layer_rendering_callback);
     bind_layer_phase(main_layer,layer_phase_overlay_render,main_layer_overlay_rendering_callback);
+    bind_layer_phase(main_layer,layer_phase_render_overlay_end,main_layer_overlay_end_rendering_callback);
     bind_layer_phase(main_layer,layer_phase_render_end,main_layer_rendering_end_callback);
     main_layer_data* Data = (main_layer_data*)calloc(1,sizeof(main_layer_data));
     Data->RuneWall = create_runewall(80,24);
     set_renderer_offset(Data->RuneWall,20,5);
     main_layer->LayerData=Data;
+    /*Sets window to resizable*/
+    set_runewall_resizable(Data->RuneWall,0);
     return main_layer;
 }
 /* Using the prebuilt Gaven Main workflow */

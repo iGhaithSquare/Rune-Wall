@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include "drawbuffer.h"
 struct renderer{
+    short Width,Height;
+    uint8_t Resizable;
     framebuffer *Frame_Buffer;
     drawbuffer *Draw_Buffer;
     drawbuffer *Draw_Overlay_Buffer;
@@ -47,6 +49,8 @@ renderer *create_runewall(short width,short height){
     #endif
     set_console_size(width,height);
     renderer* Runewall = (renderer*)calloc(1,sizeof(renderer));
+    Runewall->Width=width;
+    Runewall->Height=height;
     Runewall->Frame_Buffer = create_framebuffer(width,height);
     Runewall->Draw_Buffer = create_drawbuffer();
     Runewall->Draw_Overlay_Buffer = create_drawbuffer();
@@ -61,7 +65,33 @@ void destroy_runewall(renderer* self){
     destroy_drawbuffer(self->Draw_Overlay_Buffer);
     free(self);
 }
+void runewall_poll(renderer* Self){
+    short Width,Height;
+    #ifdef _WIN32
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+    HANDLE hout=GetStdHandle(STD_OUTPUT_HANDLE);
+    GetConsoleScreenBufferInfo(hout,&csbi);
+    Width=csbi.srWindow.Right-csbi.srWindow.Left+1;
+    Height=csbi.srWindow.Bottom-csbi.srWindow.Top+1;
+    #else
+    struct winsize ws;
+    ioctl(STDOUT_FILENO,TIOCGWINSZ,&ws);
+    Width=ws.ws_col;
+    Height=ws.ws_row;
+    #endif
+    if(Width!=Self->Width||Height!=Self->Height){
+        if(Self->Resizable){
+            Self->Width=Width;
+            Self->Height=Height;
+            resize_framebuffer(Self->Frame_Buffer,Width,Height);
+        }
+        else{
+            //todo add a way for linux to stop resizing
+        }
+    }
+}
 void runewall_start_render_frame(renderer* self){
+    runewall_poll(self);
     framebuffer_newframe(self->Frame_Buffer);
     drawbuffer_clear(self->Draw_Buffer);
     drawbuffer_clear(self->Draw_Overlay_Buffer);
@@ -77,11 +107,27 @@ void runewall_end_render_frame(renderer* self){
         sprite_object Sprite= self->Draw_Overlay_Buffer->Sprites[i];
         framebuffer_draw_sprite(self->Frame_Buffer,Sprite.Sprite,Sprite.X,Sprite.Y);
     }
+}
+
+void runewall_start_overlay_render_frame(renderer* self){
+    drawbuffer_clear(self->Draw_Buffer);
+    drawbuffer_clear(self->Draw_Overlay_Buffer);
+}
+void runewall_end_overlay_render_frame(renderer* self){
+    drawbuffer_sort(self->Draw_Buffer);
+    drawbuffer_sort(self->Draw_Overlay_Buffer);
+    for(size_t i=0;i<self->Draw_Buffer->Count;i++){
+        sprite_object Sprite= self->Draw_Buffer->Sprites[i];
+        framebuffer_draw_sprite(self->Frame_Buffer,Sprite.Sprite,Sprite.X,Sprite.Y);
+    }
+    for(size_t i=0;i<self->Draw_Overlay_Buffer->Count;i++){
+        sprite_object Sprite= self->Draw_Overlay_Buffer->Sprites[i];
+        framebuffer_draw_sprite(self->Frame_Buffer,Sprite.Sprite,Sprite.X,Sprite.Y);
+    }
     printf("\x1b[H");
     framebuffer_output_data(self->Frame_Buffer);
     fflush(stdout);
 }
-
 sprite create_sprite(const char* Sprite, short Width, short Height){
     char *buffer = malloc(Width*Height+1);
     GAVEN_ASSERT(buffer,"Couldnt allocate memory for sprite text");
@@ -107,4 +153,22 @@ void draw_sprite(renderer* self,sprite Sprite, short X, short Y,short Z){
 }
 void draw_overlay_sprite(renderer* self,sprite Sprite, short X, short Y,short Z){
     drawbuffer_submit_sprite(self->Draw_Overlay_Buffer,Sprite,self->offset_X+X,self->offset_Y+Y,Z);
+}
+void set_runewall_resizable(renderer* self,int state){
+    self->Resizable=state;
+    #ifdef _WIN32
+    HWND hwnd=GetConsoleWindow();
+    LONG style=GetWindowLong(hwnd,GWL_STYLE);
+    if(state==0){
+        style&=~WS_SIZEBOX;
+        style&=~WS_MAXIMIZEBOX;
+    }
+    else{
+        style|=WS_SIZEBOX;
+        style|=WS_MAXIMIZEBOX;
+
+    }
+    SetWindowLong(hwnd,GWL_STYLE,style);
+    SetWindowPos(hwnd,NULL,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_FRAMECHANGED);
+    #endif
 }

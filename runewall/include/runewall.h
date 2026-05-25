@@ -5,6 +5,7 @@
 /**/
 create_layer_phase(render_begin,4);
 create_layer_phase(render,5);
+create_layer_phase(render_end,6);
 create_layer_phase(overlay_render,7);
-create_layer_phase(render_end,8);
+create_layer_phase(render_overlay_end,8);
 #endif

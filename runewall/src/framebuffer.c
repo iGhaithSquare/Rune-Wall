@@ -54,3 +54,8 @@ void framebuffer_draw_sprite(framebuffer* self, sprite *Sprite, short X, short Y
         }
     }
 }
+void resize_framebuffer(framebuffer* Self,short Width,short Height){
+    Self->Width=Width;
+    Self->Height=Height;
+    Self->Frame_Data=realloc(Self->Frame_Data,Width*Height);
+}
