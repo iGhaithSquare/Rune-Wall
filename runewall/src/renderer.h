@@ -8,6 +8,9 @@ typedef struct sprite{
 } sprite;
 
 #ifndef RUNEWALL_API
+#ifdef RUNEWALL_BUILD_SHARED
+    #define RUNEWALL_API
+#else
 #ifdef _WIN32
     #ifdef RUNEWALL_BUILD_DLL
         #define RUNEWALL_API __declspec(dllexport)
@@ -16,6 +19,7 @@ typedef struct sprite{
     #endif
 #else
     #define RUNEWALL_API __attribute__((visibility("default")))
+#endif
 #endif
 #endif
 RUNEWALL_API renderer *create_runewall(short width,short height);

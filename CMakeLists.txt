@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.10)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 
+option(RUNEWALL_BUILD_SHARED "Build Runewall Shared" OFF)
+
 project(RuneWallDemoBuild)
 
 set(CMAKE_C_STANDARD 11)
